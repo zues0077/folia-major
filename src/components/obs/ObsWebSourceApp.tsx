@@ -15,6 +15,10 @@ import { readObsCustomCssAssets, type ObsCustomCssAssets } from '../../services/
 import type { WebLyricSource } from '../../types/webLyricSource';
 import type { ObsWebAppearance } from '../../utils/obsWebAppearance';
 import { useObsAiTheme } from '../../hooks/useObsAiTheme';
+import { beatImpact, downbeatImpact } from '../../stores/motionSignals';
+import {
+    beginBeatFxTrack, setBeatFxEvents, setBeatFxIntensities, setBeatFxLiveEffects,
+} from '../../services/beatFx/beatFxLive';
 import type { ObsAiConfig } from '../../services/aiText';
 import type { EmbedBands } from '../embed/useEmbedSource';
 
@@ -74,20 +78,54 @@ const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, l
     // OBS sources have no embedBandsRef, so this loop never starts for them (zero behavior change).
     useEffect(() => {
         if (!embedBandsRef) return undefined;
+        // 让依赖节拍的视觉模式认这份外部 beat：装一个不给模型用的合成曲目，
+        // 开启内置节拍效果。只在本 iframe 内生效；不下载 beat_this、不碰音频。
+        const TRACK_KEY = 'lxserver-embed-live';
+        beginBeatFxTrack(TRACK_KEY);
+        setBeatFxEvents(TRACK_KEY, [{ t: 0, kind: 'beat' }], 'beat_this', 'lxserver embed beat');
+        setBeatFxIntensities(1, 1);
+        setBeatFxLiveEffects({
+            'sonnet.lensTear': 1, 'diorama.ripple': 1, 'latent.pulse': 1, 'hanabi.beatBursts': 1,
+        });
         let frameId = 0;
         const tick = () => {
             const b = embedBandsRef.current;
+            // 手机/无 analyser 的降级帧：所有能量归零，依赖节拍的视觉模式走静态分支，
+            // 不建 AudioContext、不劫持音频。恢复有频谱后自然退出该分支。
+            if (b.degraded) {
+                audioPower.set(0);
+                bass.set(0);
+                lowMid.set(0);
+                mid.set(0);
+                vocal.set(0);
+                treble.set(0);
+                beatImpact.set(0);
+                downbeatImpact.set(0);
+                spectrum.set(new Uint8Array(0));
+                frameId = window.requestAnimationFrame(tick);
+                return;
+            }
             audioPower.set(b.power);
             bass.set(b.bass);
             lowMid.set(b.lowMid);
             mid.set(b.mid);
             vocal.set(b.vocal);
             treble.set(b.treble);
+            // 父页推来的 beat 脉冲（0..1）驱动依赖节拍的视觉模式；OBS 源没有 embedBandsRef，
+            // 这段循环根本不会启动，它们仍由自己的 beat_this 时钟驱动，行为零变化。
+            beatImpact.set(b.beat);
+            downbeatImpact.set(0);
             if (b.spectrum.length > 0) spectrum.set(new Uint8Array(b.spectrum));
             frameId = window.requestAnimationFrame(tick);
         };
         frameId = window.requestAnimationFrame(tick);
-        return () => window.cancelAnimationFrame(frameId);
+        return () => {
+            window.cancelAnimationFrame(frameId);
+            beginBeatFxTrack(null);
+            setBeatFxLiveEffects({});
+            beatImpact.set(0);
+            downbeatImpact.set(0);
+        };
     }, [embedBandsRef, audioPower, bass, lowMid, mid, vocal, treble, spectrum]);
 
     // Dynamic AI overlay: a per-song regenerated DualTheme (null unless/until generated; overrides cfg/cover below).

@@ -20,11 +20,14 @@ export interface EmbedBands {
   treble: number;
   power: number;
   beat: number;
+  /** Parent has no analyser (mobile): drive the static / low-energy branch predictably. */
+  degraded: boolean;
   spectrum: Uint8Array;
 }
 
 export const EMPTY_EMBED_BANDS: EmbedBands = {
   bass: 0, lowMid: 0, mid: 0, vocal: 0, treble: 0, power: 0, beat: 0,
+  degraded: true,
   spectrum: new Uint8Array(0),
 };
 
@@ -108,18 +111,26 @@ export function useEmbedSource(allowedOrigin: string, bandsRef: React.MutableRef
           break;
         }
         case 'folia:audio': {
-          bandsRef.current = {
-            bass: num(msg.bass),
-            lowMid: num(msg.lowMid),
-            mid: num(msg.mid),
-            vocal: num(msg.vocal),
-            treble: num(msg.treble),
-            power: num(msg.power),
-            beat: num(msg.beat),
-            spectrum: msg.spectrum instanceof Uint8Array
-              ? msg.spectrum
-              : (Array.isArray(msg.spectrum) ? Uint8Array.from(msg.spectrum as number[]) : new Uint8Array(0)),
-          };
+          const degraded = msg.degraded === true || !bandsRef.current;
+          bandsRef.current = degraded
+            ? {
+                bass: 0, lowMid: 0, mid: 0, vocal: 0, treble: 0, power: 0, beat: 0,
+                degraded: true,
+                spectrum: new Uint8Array(0),
+              }
+            : {
+                bass: num(msg.bass),
+                lowMid: num(msg.lowMid),
+                mid: num(msg.mid),
+                vocal: num(msg.vocal),
+                treble: num(msg.treble),
+                power: num(msg.power),
+                beat: num(msg.beat),
+                degraded: false,
+                spectrum: msg.spectrum instanceof Uint8Array
+                  ? msg.spectrum
+                  : (Array.isArray(msg.spectrum) ? Uint8Array.from(msg.spectrum as number[]) : new Uint8Array(0)),
+              };
           break;
         }
         default:
