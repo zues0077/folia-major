@@ -19,6 +19,7 @@ import { beatImpact, downbeatImpact } from '../../stores/motionSignals';
 import {
     beginBeatFxTrack, setBeatFxEvents, setBeatFxIntensities, setBeatFxLiveEffects,
 } from '../../services/beatFx/beatFxLive';
+import { useVisualizerSettingsStore } from '../../stores/useVisualizerSettingsStore';
 import type { ObsAiConfig } from '../../services/aiText';
 import type { EmbedBands } from '../embed/useEmbedSource';
 
@@ -79,8 +80,10 @@ const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, l
     useEffect(() => {
         if (!embedBandsRef) return undefined;
         // 让依赖节拍的视觉模式认这份外部 beat：装一个不给模型用的合成曲目，
-        // 开启内置节拍效果。只在本 iframe 内生效；不下载 beat_this、不碰音频。
+        // 开启内置节拍效果，并打开智能动感模式（各模式的 beat FX 都以它为总开关）。
+        // 只在本 iframe 内生效；不下载 beat_this、不碰音频。
         const TRACK_KEY = 'lxserver-embed-live';
+        useVisualizerSettingsStore.getState().handleSetSmartBeat({ mode: 'cached' });
         beginBeatFxTrack(TRACK_KEY);
         setBeatFxEvents(TRACK_KEY, [{ t: 0, kind: 'beat' }], 'beat_this', 'lxserver embed beat');
         setBeatFxIntensities(1, 1);
