@@ -17,4 +17,7 @@ export const isRemoteControlSurface = !isObsBrowserSourceSurface && searchParams
 /** The performance check's window (electron/perfCheck.cjs, components/perfCheck/). */
 export const isPerfCheckSurface = !isObsBrowserSourceSurface && !isRemoteControlSurface && searchParams.get('perfCheck') === '1';
 
-export const isMainAppSurface = typeof window !== 'undefined' && !isObsBrowserSourceSurface && !isRemoteControlSurface && !isPerfCheckSurface;
+/** lxserver embed surface (?embed=1): source-neutral visualizer driven by postMessage. */
+export const isEmbedSurface = !isObsBrowserSourceSurface && !isRemoteControlSurface && !isPerfCheckSurface && searchParams.get('embed') === '1';
+
+export const isMainAppSurface = typeof window !== 'undefined' && !isObsBrowserSourceSurface && !isRemoteControlSurface && !isPerfCheckSurface && !isEmbedSurface;

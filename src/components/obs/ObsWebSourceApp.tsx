@@ -16,6 +16,7 @@ import type { WebLyricSource } from '../../types/webLyricSource';
 import type { ObsWebAppearance } from '../../utils/obsWebAppearance';
 import { useObsAiTheme } from '../../hooks/useObsAiTheme';
 import type { ObsAiConfig } from '../../services/aiText';
+import type { EmbedBands } from '../embed/useEmbedSource';
 
 // src/components/obs/ObsWebSourceApp.tsx
 // Source-neutral browser OBS overlay shell: consumes an injected WebLyricSource
@@ -35,9 +36,11 @@ interface ObsWebSourceAppProps {
     // Dynamic AI mode: when set, the overlay regenerates an AI theme per song (overrides cfg/cover);
     // null/undefined keeps the cfg-or-cover behavior unchanged.
     obsAiConfig?: ObsAiConfig | null;
+    /** lxserver embed only: live audio bands pushed by the parent. OBS sources leave this undefined. */
+    embedBandsRef?: React.MutableRefObject<EmbedBands>;
 }
 
-const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, language, obsAiConfig }) => {
+const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, language, obsAiConfig, embedBandsRef }) => {
     useObsSourceLanguage(language);
     const { state, getCurrentTimeSec } = source;
     const { isDaylight, transparent } = appearance;
@@ -66,6 +69,26 @@ const ObsWebSourceApp: React.FC<ObsWebSourceAppProps> = ({ source, appearance, l
     const treble = useMotionValue(0);
     const spectrum = useMotionValue(EMPTY_SPECTRUM);
     const audioBands = useMemo(() => ({ bass, lowMid, mid, vocal, treble, spectrum }), [bass, lowMid, mid, spectrum, treble, vocal]);
+
+    // lxserver embed: mirror externally pushed bands into the renderer's MotionValues.
+    // OBS sources have no embedBandsRef, so this loop never starts for them (zero behavior change).
+    useEffect(() => {
+        if (!embedBandsRef) return undefined;
+        let frameId = 0;
+        const tick = () => {
+            const b = embedBandsRef.current;
+            audioPower.set(b.power);
+            bass.set(b.bass);
+            lowMid.set(b.lowMid);
+            mid.set(b.mid);
+            vocal.set(b.vocal);
+            treble.set(b.treble);
+            if (b.spectrum.length > 0) spectrum.set(new Uint8Array(b.spectrum));
+            frameId = window.requestAnimationFrame(tick);
+        };
+        frameId = window.requestAnimationFrame(tick);
+        return () => window.cancelAnimationFrame(frameId);
+    }, [embedBandsRef, audioPower, bass, lowMid, mid, vocal, treble, spectrum]);
 
     // Dynamic AI overlay: a per-song regenerated DualTheme (null unless/until generated; overrides cfg/cover below).
     const aiDualTheme = useObsAiTheme({ enabled: !!obsAiConfig, aiConfig: obsAiConfig ?? null, state });
