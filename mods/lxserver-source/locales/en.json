@@ -1,0 +1,11 @@
+{
+  "source": { "name": "lxserver library", "short": "lxserver" },
+  "availability": { "offline": "Cannot reach lxserver; check the server address in settings." },
+  "settings": {
+    "section": "lxserver library source",
+    "description": "Let Folia read the music library from lxserver. Set the HTTP root URL (e.g. http://127.0.0.1:17952).",
+    "baseUrl": "Server address",
+    "baseUrlHint": "lxserver HTTP root URL, without a trailing slash.",
+    "timeoutMs": "Request timeout (ms)"
+  }
+}

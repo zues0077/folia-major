@@ -1,0 +1,11 @@
+{
+  "source": { "name": "lxserver 曲库", "short": "lxserver" },
+  "availability": { "offline": "连不上 lxserver，检查设置里的服务器地址。" },
+  "settings": {
+    "section": "lxserver 曲库音源",
+    "description": "让 Folia 从 lxserver 读曲库。地址填 lxserver 的 HTTP 根地址（如 http://127.0.0.1:17952）。",
+    "baseUrl": "服务器地址",
+    "baseUrlHint": "lxserver 的 HTTP 根地址，不带尾斜杠。",
+    "timeoutMs": "请求超时（毫秒）"
+  }
+}

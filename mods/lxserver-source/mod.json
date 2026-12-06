@@ -1,0 +1,17 @@
+{
+  "folium": 2,
+  "id": "lxserver-source",
+  "name": "lxserver 曲库音源（自用）",
+  "version": "1.0.0",
+  "author": "lxserver (self-use)",
+  "description": "自用音源：从 lxserver 的 HTTP API 读曲库（搜索、歌单、榜单、歌词、播放地址），让 Folia 直接搜到并播放 lxserver 的曲库。地址可在设置里配置。",
+  "client": "client.mjs",
+  "locales": "locales",
+  "sources": [
+    {
+      "id": "lxserver",
+      "name": { "zh-CN": "lxserver 曲库", "en": "lxserver library" },
+      "requires": ["search@1", "playback.audio@1", "lyrics@1", "catalog@1"]
+    }
+  ]
+}
