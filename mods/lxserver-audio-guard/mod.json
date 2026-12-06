@@ -1,0 +1,11 @@
+{
+  "folium": 1,
+  "id": "lxserver-audio-guard",
+  "name": "lxserver 音频互斥守卫（自用）",
+  "version": "1.0.0",
+  "author": "lxserver (self-use)",
+  "description": "防止 lxserver 集成双音频：显示器模式下拦截 Folia 点播并在其意外出声时静音，播放器模式下全放行。只在主窗口生效。",
+  "client": "client.mjs",
+  "permissions": ["playback.control"],
+  "folia": ">=0.8.0"
+}
