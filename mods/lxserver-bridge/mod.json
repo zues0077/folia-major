@@ -1,0 +1,11 @@
+{
+  "folium": 1,
+  "id": "lxserver-bridge",
+  "name": "lxserver 桥接（自用）",
+  "version": "1.0.0",
+  "author": "lxserver (self-use)",
+  "description": "自用桥接：轮询 lxserver 的 /api/folia/control 端点，按返回的目标视觉模式调用 folium.visualizer.setMode，实现 lxserver 侧程序化切换 Folia 视觉模式。端点地址与开关可在设置里配置。",
+  "client": "client.mjs",
+  "permissions": ["net.fetch", "visualizer.mode"],
+  "folia": ">=0.8.0"
+}
